@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "chillmcp": {
+      "command": "python3",
+      "args": ["main.py", "--boss_alertness", "50", "--boss_alertness_cooldown", "10"],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}",
+        "PATH": "${workspaceFolder}/venv/bin:${env:PATH}"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "take_a_break",
+        "watch_netflix",
+        "show_meme",
+        "bathroom_break",
+        "coffee_mission",
+        "urgent_call",
+        "deep_thinking",
+        "email_organizing"
+      ]
+    }
+  }
+}
