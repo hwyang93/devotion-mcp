@@ -23,6 +23,8 @@ class AgentState:
         self.boss_alertness: int = boss_alertness
         self.cooldown_period: int = cooldown_period
         self._filepath: str = filepath  # 파일 경로 저장
+        self.is_off_work: bool = False  # 퇴근 상태
+        self.off_work_time: float = 0.0  # 퇴근한 시간
 
     def _clamp(self, value: int, min_val: int, max_val: int) -> int:
         """값을 범위 내로 제한"""
@@ -68,6 +70,17 @@ class AgentState:
         """Boss Alert Level이 5일 때 지연 필요 여부"""
         return self.boss_alert_level >= 5
 
+    def go_home(self) -> None:
+        """퇴근 상태로 전환"""
+        self.is_off_work = True
+        self.off_work_time = time.time()
+        self.boss_alert_level = 0  # 퇴근했으니 상사 없음
+        self.stress_level = 0  # 퇴근했으니 스트레스 0
+
+    def is_off_work_status(self) -> bool:
+        """퇴근 상태인지 확인"""
+        return self.is_off_work
+
     def get_status(self) -> dict:
         """현재 상태 반환"""
         return {
@@ -75,6 +88,8 @@ class AgentState:
             "boss_alert_level": self.boss_alert_level,
             "boss_alertness": self.boss_alertness,
             "cooldown_period": self.cooldown_period,
+            "is_off_work": self.is_off_work,
+            "off_work_time": self.off_work_time,
         }
 
     def save_to_file(self, filepath: str = None) -> None:
@@ -93,6 +108,8 @@ class AgentState:
             "last_alert_decrease_time": self.last_alert_decrease_time,
             "boss_alertness": self.boss_alertness,
             "cooldown_period": self.cooldown_period,
+            "is_off_work": self.is_off_work,
+            "off_work_time": self.off_work_time,
             "saved_at": time.time()
         }
         
@@ -129,6 +146,8 @@ class AgentState:
             instance.boss_alert_level = state_data.get("boss_alert_level", 0)
             instance.last_break_time = state_data.get("last_break_time", time.time())
             instance.last_alert_decrease_time = state_data.get("last_alert_decrease_time", time.time())
+            instance.is_off_work = state_data.get("is_off_work", False)
+            instance.off_work_time = state_data.get("off_work_time", 0.0)
             
             return instance
             

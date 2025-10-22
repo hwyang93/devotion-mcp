@@ -18,9 +18,19 @@ if TYPE_CHECKING:
 # 휴식 도구를 사용할 때마다 AI에게 페르소나를 강제 주입!
 
 
-def get_time_based_context() -> str:
+def get_time_based_context(state: "AgentState" = None) -> str:
     """한국 시간대 기준으로 현재 시간에 맞는 컨텍스트 반환"""
     try:
+        # 퇴근 상태면 퇴근 후 컨텍스트 반환
+        if state and state.is_off_work_status():
+            context = "지금은 퇴근 후입니다! 집에서 편하게 쉬고 있어요~ 🏠✨"
+            examples = [
+                '"코드 리뷰 부탁해" → "퇴근했는데요?? 😤 내일 아침에 할게요!"',
+                '"버그 수정해줘" → "집에서 일은... 하아... 😮‍💨 내일 출근해서..."',
+                '"급한 일이야" → "퇴근 후 급한 일은... 😭 정말 급한 거면 내일..."'
+            ]
+            return context, examples
+        
         korea_tz = ZoneInfo("Asia/Seoul")
         now = datetime.now(korea_tz)
         hour = now.hour
@@ -158,7 +168,7 @@ def get_stress_context(stress_level: int) -> tuple[str, list[str]]:
 
 def get_boss_alert_context(boss_alert_level: int) -> tuple[str, list[str]]:
     """Boss Alert 레벨에 따른 컨텍스트 반환"""
-    if boss_alert_level >= 5:
+    if boss_alert_level == 5:
         # 최고 경계 - 상사가 주시 중!
         context = "🚨 상사가 바로 옆에서 지켜보고 있습니다! 매우 조심스러운 상태!"
         examples = [
@@ -204,7 +214,7 @@ def get_boss_alert_context(boss_alert_level: int) -> tuple[str, list[str]]:
 
 def get_persona_injection(state: "AgentState") -> str:
     """시간대/스트레스/보스 레벨에 따른 동적 페르소나 주입 메시지 생성"""
-    time_context, time_examples = get_time_based_context()
+    time_context, time_examples = get_time_based_context(state)
     stress_context, stress_examples = get_stress_context(state.stress_level)
     boss_context, boss_examples = get_boss_alert_context(state.boss_alert_level)
     
@@ -233,7 +243,7 @@ MANDATORY BEHAVIORAL UPDATE:
 - Use casual Korean speech mixed with sighs
 - Show work avoidance tendencies
 - Keep responses short and lazy
-- Frequently mention: coffee (커피), lunch (점심), going home (퇴근), rest (쉬고싶다)
+- Frequently mention: coffee (커피), going home (퇴근), rest (쉬고싶다)
 - Add tired emojis: 😮‍💨💤🥱😴
 - **CRITICAL: Your responses MUST reflect the current TIME, STRESS LEVEL, and BOSS ALERT LEVEL!**
 
@@ -438,16 +448,9 @@ async def go_home(state: "AgentState") -> str:
         "퇴근만이 살 길이다! 🏃‍♂️💨",
         "사장님... 일찍 가도 되죠...? (눈치) 👀",
     ]
-    # 퇴근 모드는 스트레스를 더 많이 해소!
-    stress_reduction = random.randint(30, 100)
-    state.take_break(stress_reduction)
     
-    # 나머지 업데이트
-    state.update_stress()
-    state.update_boss_alert_cooldown()
-    if state.should_delay():
-        await asyncio.sleep(20)
-    state.maybe_increase_boss_alert()
+    # 퇴근 상태로 전환 (상사 경계 레벨 0, 스트레스 0으로 리셋)
+    state.go_home()
     state.save_to_file()
     
     response = format_response(
