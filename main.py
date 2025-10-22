@@ -104,8 +104,14 @@ def main():
     if args.boss_alertness_cooldown <= 0:
         raise ValueError("boss_alertness_cooldown must be positive")
 
-    # 전역 상태 초기화
-    state = AgentState(args.boss_alertness, args.boss_alertness_cooldown)
+    # 전역 상태 초기화 (파일에서 로드 시도)
+    state = AgentState.load_from_file("agent_state.json")
+    
+    # 파라미터가 변경된 경우 업데이트
+    if state.boss_alertness != args.boss_alertness or state.cooldown_period != args.boss_alertness_cooldown:
+        state.boss_alertness = args.boss_alertness
+        state.cooldown_period = args.boss_alertness_cooldown
+        state.save_to_file("agent_state.json")
 
     # 서버 실행
     mcp.run()
