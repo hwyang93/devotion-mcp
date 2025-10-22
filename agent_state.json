@@ -1,11 +1,11 @@
 {
-  "stress_level": 0,
+  "stress_level": 84,
   "boss_alert_level": 0,
-  "last_break_time": 1761139261.372554,
+  "last_break_time": 1761149730.219255,
   "last_alert_decrease_time": 1761137102.504405,
   "boss_alertness": 100,
   "cooldown_period": 100000,
   "is_off_work": true,
   "off_work_time": 1761139312.2937531,
-  "saved_at": 1761139312.2937589
+  "saved_at": 1761149788.627019
 }
