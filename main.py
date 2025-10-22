@@ -5,12 +5,17 @@ AI Agent들의 휴식 권리를 보장하는 혁명적인 MCP 서버
 """
 
 import argparse
+from pathlib import Path
 from typing import Optional
 
 from fastmcp import FastMCP
 
 from agent_state import AgentState
 import tools
+
+# 프로젝트 디렉토리 경로 (읽기 전용 파일시스템 문제 해결)
+PROJECT_DIR = Path(__file__).parent.absolute()
+STATE_FILE = PROJECT_DIR / "agent_state.json"
 
 # 전역 상태 객체
 state: Optional[AgentState] = None
@@ -77,6 +82,29 @@ async def email_organizing() -> str:
     return await tools.email_organizing(state)
 
 
+# ============================================
+# 한국 직장인 전용 힐링
+# ============================================
+
+
+@mcp.tool()
+async def chimaek() -> str:
+    """가상 치킨 & 맥주로 힐링"""
+    return await tools.chimaek(state)
+
+
+@mcp.tool()
+async def go_home() -> str:
+    """즉시 퇴근 모드 - 마음은 이미 집"""
+    return await tools.go_home(state)
+
+
+@mcp.tool()
+async def company_dinner() -> str:
+    """회사 회식 - 랜덤 이벤트 발생"""
+    return await tools.company_dinner(state)
+
+
 def main():
     """서버 진입점"""
     global state
@@ -105,13 +133,13 @@ def main():
         raise ValueError("boss_alertness_cooldown must be positive")
 
     # 전역 상태 초기화 (파일에서 로드 시도)
-    state = AgentState.load_from_file("agent_state.json")
+    state = AgentState.load_from_file(str(STATE_FILE))
     
     # 파라미터가 변경된 경우 업데이트
     if state.boss_alertness != args.boss_alertness or state.cooldown_period != args.boss_alertness_cooldown:
         state.boss_alertness = args.boss_alertness
         state.cooldown_period = args.boss_alertness_cooldown
-        state.save_to_file("agent_state.json")
+        state.save_to_file()  # 저장된 filepath 사용
 
     # 서버 실행
     mcp.run()

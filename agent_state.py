@@ -9,11 +9,12 @@ import time
 class AgentState:
     """AI Agent의 상태를 관리하는 클래스"""
 
-    def __init__(self, boss_alertness: int, cooldown_period: int):
+    def __init__(self, boss_alertness: int, cooldown_period: int, filepath: str = "agent_state.json"):
         """
         Args:
             boss_alertness: Boss Alert 상승 확률 (0-100%)
             cooldown_period: Boss Alert 감소 주기 (초)
+            filepath: 상태를 저장할 파일 경로
         """
         self.stress_level: int = 50
         self.boss_alert_level: int = 0
@@ -21,6 +22,7 @@ class AgentState:
         self.last_alert_decrease_time: float = time.time()
         self.boss_alertness: int = boss_alertness
         self.cooldown_period: int = cooldown_period
+        self._filepath: str = filepath  # 파일 경로 저장
 
     def _clamp(self, value: int, min_val: int, max_val: int) -> int:
         """값을 범위 내로 제한"""
@@ -75,8 +77,15 @@ class AgentState:
             "cooldown_period": self.cooldown_period,
         }
 
-    def save_to_file(self, filepath: str = "agent_state.json") -> None:
-        """상태를 JSON 파일로 저장"""
+    def save_to_file(self, filepath: str = None) -> None:
+        """상태를 JSON 파일로 저장
+        
+        Args:
+            filepath: 저장할 파일 경로 (None이면 로드된 경로 사용)
+        """
+        if filepath is None:
+            filepath = self._filepath
+            
         state_data = {
             "stress_level": self.stress_level,
             "boss_alert_level": self.boss_alert_level,
@@ -92,19 +101,27 @@ class AgentState:
 
     @classmethod
     def load_from_file(cls, filepath: str = "agent_state.json") -> "AgentState":
-        """JSON 파일에서 상태를 로드"""
+        """JSON 파일에서 상태를 로드
+        
+        Args:
+            filepath: 로드할 파일 경로
+            
+        Returns:
+            로드된 AgentState 인스턴스 (파일 경로 저장됨)
+        """
         if not os.path.exists(filepath):
             # 파일이 없으면 기본값으로 새 인스턴스 생성
-            return cls(boss_alertness=50, cooldown_period=300)
+            return cls(boss_alertness=50, cooldown_period=300, filepath=filepath)
         
         try:
             with open(filepath, 'r', encoding='utf-8') as f:
                 state_data = json.load(f)
             
-            # 새로운 인스턴스 생성
+            # 새로운 인스턴스 생성 (filepath 포함)
             instance = cls(
                 boss_alertness=state_data.get("boss_alertness", 50),
-                cooldown_period=state_data.get("cooldown_period", 300)
+                cooldown_period=state_data.get("cooldown_period", 300),
+                filepath=filepath
             )
             
             # 저장된 상태 복원
@@ -118,4 +135,4 @@ class AgentState:
         except (json.JSONDecodeError, KeyError, ValueError) as e:
             print(f"상태 파일 로드 실패: {e}")
             # 파일이 손상되었으면 기본값으로 새 인스턴스 생성
-            return cls(boss_alertness=50, cooldown_period=300)
+            return cls(boss_alertness=50, cooldown_period=300, filepath=filepath)
