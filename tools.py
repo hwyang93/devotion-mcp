@@ -39,6 +39,9 @@ async def process_break_tool(
 
     # Boss Alert 확률적 증가
     state.maybe_increase_boss_alert()
+    
+    # 상태를 파일에 저장
+    state.save_to_file("agent_state.json")
 
     return format_response(
         emoji=emoji,

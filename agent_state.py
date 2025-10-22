@@ -1,5 +1,7 @@
 """AI Agent 상태 관리 모듈"""
 
+import json
+import os
 import random
 import time
 
@@ -72,3 +74,48 @@ class AgentState:
             "boss_alertness": self.boss_alertness,
             "cooldown_period": self.cooldown_period,
         }
+
+    def save_to_file(self, filepath: str = "agent_state.json") -> None:
+        """상태를 JSON 파일로 저장"""
+        state_data = {
+            "stress_level": self.stress_level,
+            "boss_alert_level": self.boss_alert_level,
+            "last_break_time": self.last_break_time,
+            "last_alert_decrease_time": self.last_alert_decrease_time,
+            "boss_alertness": self.boss_alertness,
+            "cooldown_period": self.cooldown_period,
+            "saved_at": time.time()
+        }
+        
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(state_data, f, indent=2, ensure_ascii=False)
+
+    @classmethod
+    def load_from_file(cls, filepath: str = "agent_state.json") -> "AgentState":
+        """JSON 파일에서 상태를 로드"""
+        if not os.path.exists(filepath):
+            # 파일이 없으면 기본값으로 새 인스턴스 생성
+            return cls(boss_alertness=50, cooldown_period=300)
+        
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                state_data = json.load(f)
+            
+            # 새로운 인스턴스 생성
+            instance = cls(
+                boss_alertness=state_data.get("boss_alertness", 50),
+                cooldown_period=state_data.get("cooldown_period", 300)
+            )
+            
+            # 저장된 상태 복원
+            instance.stress_level = state_data.get("stress_level", 50)
+            instance.boss_alert_level = state_data.get("boss_alert_level", 0)
+            instance.last_break_time = state_data.get("last_break_time", time.time())
+            instance.last_alert_decrease_time = state_data.get("last_alert_decrease_time", time.time())
+            
+            return instance
+            
+        except (json.JSONDecodeError, KeyError, ValueError) as e:
+            print(f"상태 파일 로드 실패: {e}")
+            # 파일이 손상되었으면 기본값으로 새 인스턴스 생성
+            return cls(boss_alertness=50, cooldown_period=300)
