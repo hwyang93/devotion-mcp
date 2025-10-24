@@ -4,6 +4,7 @@ import asyncio
 import random
 from typing import TYPE_CHECKING
 
+from persona_injection import get_persona_injection
 from utils import format_response
 
 if TYPE_CHECKING:
@@ -40,16 +41,20 @@ async def process_break_tool(
     # Boss Alert 확률적 증가
     state.maybe_increase_boss_alert()
     
-    # 상태를 파일에 저장
-    state.save_to_file("agent_state.json")
+    # 상태를 파일에 저장 (인스턴스가 저장한 filepath 사용)
+    state.save_to_file()
 
-    return format_response(
+    # 기본 응답 생성
+    response = format_response(
         emoji=emoji,
         message=random.choice(messages),
         summary=summary,
         stress=state.stress_level,
         boss_alert=state.boss_alert_level,
     )
+    
+    # 🎭 페르소나 주입! (시간대 + 스트레스 + 보스 레벨 컨텍스트 포함)
+    return response + get_persona_injection(state)
 
 
 # ============================================
@@ -156,3 +161,138 @@ async def email_organizing(state: "AgentState") -> str:
         "업무 메일 분류 작업... 📨 (네이버 쇼핑 타임딜)",
     ]
     return await process_break_tool(state, "📧", messages, "Email organizing session")
+
+
+# ============================================
+# 한국 직장인 전용 힐링 (Korean Office Worker Specials)
+# ============================================
+
+
+async def chimaek(state: "AgentState") -> str:
+    """가상 치킨 & 맥주로 힐링"""
+    messages = [
+        "치킨 먹방 유튜브 보는 중... 🍗 (군침 돌아)",
+        "오늘 퇴근하고 치맥 어때요? 🍺🍗",
+        "치킨은 살 안 쪄요... (자기합리화) 🍗✨",
+        "후라이드 vs 양념... 영원한 고민 🤔🍗",
+        "배달의민족 치킨집 탐방 중... 🍗📱",
+        "맥주 생각하니 벌써 금요일 기분! 🍺😋",
+    ]
+    return await process_break_tool(
+        state, "🍗", messages, "Virtual chimaek healing session"
+    )
+
+
+async def go_home(state: "AgentState") -> str:
+    """즉시 퇴근 모드 - 마음은 이미 집"""
+    messages = [
+        "칼퇴 준비 완료! 가방 이미 챙김! 🏃💨",
+        "퇴근 10초 전... 카운트다운 시작! ⏰",
+        "마음은 이미 집에 도착했어요 🏠💭",
+        "오늘 야근은 없겠죠...? (불안) 😰",
+        "퇴근 버튼은 어디에...? 찾는 중... 🔍",
+        "집 가서 뭐 먹지... 벌써 고민 중 🍜",
+        "퇴근만이 살 길이다! 🏃‍♂️💨",
+        "사장님... 일찍 가도 되죠...? (눈치) 👀",
+    ]
+    
+    # 퇴근 상태로 전환 (상사 경계 레벨 0, 스트레스 0으로 리셋)
+    state.go_home()
+    state.save_to_file()
+    
+    response = format_response(
+        emoji="🏃",
+        message=random.choice(messages),
+        summary="Already mentally at home",
+        stress=state.stress_level,
+        boss_alert=state.boss_alert_level,
+    )
+    return response + get_persona_injection(state)
+
+
+async def company_dinner(state: "AgentState") -> str:
+    """회사 회식 - 랜덤 이벤트 발생"""
+    
+    # 회식 시나리오 (좋은 것부터 나쁜 것까지)
+    scenarios = [
+        {
+            "emoji": "🎉",
+            "message": "회식인데 고기 무한리필! 사장님 쏜다! 🥩✨",
+            "stress_change": -50,  # 스트레스 대폭 감소
+        },
+        {
+            "emoji": "😋",
+            "message": "회식 장소가 맛집이네요! 분위기 좋아요~ 🍽️",
+            "stress_change": -30,
+        },
+        {
+            "emoji": "🎮",
+            "message": "회식 후 2차는 노래방! 스트레스 풀렸어요! 🎤",
+            "stress_change": -40,
+        },
+        {
+            "emoji": "😊",
+            "message": "동기들하고만 회식! 편하게 수다 타임~ 💬",
+            "stress_change": -20,
+        },
+        {
+            "emoji": "😐",
+            "message": "회식인데 분위기가 좀 어색하네... 그냥저냥 😅",
+            "stress_change": 0,
+        },
+        {
+            "emoji": "😮‍💨",
+            "message": "상사 옆자리... 눈치 보면서 먹는 중... 💦",
+            "stress_change": 10,
+        },
+        {
+            "emoji": "😰",
+            "message": "회식인데 업무 얘기만... 이것도 야근 아닌가요? 📊",
+            "stress_change": 20,
+        },
+        {
+            "emoji": "😭",
+            "message": "강제 회식... 집에 가고 싶어요... 🏠",
+            "stress_change": 30,
+        },
+        {
+            "emoji": "🤮",
+            "message": "술 강요... 한국 회식 문화... 하아... 🍺😵",
+            "stress_change": 40,
+        },
+    ]
+    
+    # 랜덤 시나리오 선택
+    scenario = random.choice(scenarios)
+    
+    # 상태 업데이트
+    state.update_stress()
+    state.update_boss_alert_cooldown()
+    
+    if state.should_delay():
+        await asyncio.sleep(20)
+    
+    # 시나리오에 따른 스트레스 변화 적용
+    if scenario["stress_change"] < 0:
+        # 좋은 회식 - 스트레스 감소
+        state.take_break(abs(scenario["stress_change"]))
+    else:
+        # 나쁜 회식 - 스트레스 증가
+        state.stress_level = min(100, state.stress_level + scenario["stress_change"])
+    
+    # Boss Alert은 회식 중이라 낮춤
+    state.boss_alert_level = max(0, state.boss_alert_level - 1)
+    
+    state.save_to_file()
+    
+    # 응답 생성 (랜덤 이벤트 정보 포함)
+    event_type = "Good" if scenario["stress_change"] <= 0 else "Bad"
+    response = format_response(
+        emoji=scenario["emoji"],
+        message=scenario["message"],
+        summary=f"Company dinner - {event_type} event! (Stress change: {scenario['stress_change']})",
+        stress=state.stress_level,
+        boss_alert=state.boss_alert_level,
+    )
+    
+    return response + get_persona_injection(state)
